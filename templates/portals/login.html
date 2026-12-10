@@ -1,0 +1,91 @@
+{% extends 'portals/base.html' %}
+{% block title %}Sign in · AttendEase{% endblock %}
+{% block content %}
+<main class="login-page">
+  <section class="login-intro">
+    <div class="eyebrow"><span class="eyebrow-line"></span> A calmer way to keep track</div>
+    <h1>Every class.<br><em>Accounted for.</em></h1>
+    <p class="intro-copy">A clear view of attendance and academic progress for your whole college community.</p>
+    <div class="intro-foot">
+      <span class="intro-dot"></span>
+      <span>One connected space for your campus</span>
+    </div>
+    <div class="intro-decoration" aria-hidden="true">
+      <span class="deco-ring deco-ring-one"></span>
+      <span class="deco-ring deco-ring-two"></span>
+      <span class="deco-sun"></span>
+    </div>
+  </section>
+
+  <section class="portal-area" aria-labelledby="portal-title">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">WELCOME BACK</span>
+        <h2 id="portal-title">Choose your portal</h2>
+      </div>
+      <p>Use your college-issued account to continue.</p>
+    </div>
+
+    <div class="portal-grid">
+      <article class="portal-card">
+        <div class="portal-card-top">
+          <span class="portal-icon icon-management" aria-hidden="true">01</span>
+          <span class="portal-tag">ADMINISTRATION</span>
+        </div>
+        <h3>College Management</h3>
+        <p>Departments, people and a college-wide attendance overview.</p>
+        <form method="post" action="{% url 'login' %}" class="login-form">
+          {% csrf_token %}
+          <input type="hidden" name="portal" value="MANAGEMENT">
+          <label for="management-email">Email address</label>
+          <input id="management-email" name="email" type="email" autocomplete="username" placeholder="name@college.edu" required>
+          <label for="management-password">Password</label>
+          <input id="management-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+          <button class="button button-primary" type="submit">Sign in <span aria-hidden="true">→</span></button>
+        </form>
+        <a class="text-link" href="{% url 'password_reset' %}">Forgot password?</a>
+      </article>
+
+      <article class="portal-card">
+        <div class="portal-card-top">
+          <span class="portal-icon icon-staff" aria-hidden="true">02</span>
+          <span class="portal-tag">FACULTY</span>
+        </div>
+        <h3>Staff Portal</h3>
+        <p>Your classes, teaching assignments and attendance records.</p>
+        <form method="post" action="{% url 'login' %}" class="login-form">
+          {% csrf_token %}
+          <input type="hidden" name="portal" value="STAFF">
+          <label for="staff-email">Email address</label>
+          <input id="staff-email" name="email" type="email" autocomplete="username" placeholder="name@college.edu" required>
+          <label for="staff-password">Password</label>
+          <input id="staff-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+          <button class="button button-primary" type="submit">Sign in <span aria-hidden="true">→</span></button>
+        </form>
+        <a class="text-link" href="{% url 'password_reset' %}">Forgot password?</a>
+      </article>
+
+      <article class="portal-card">
+        <div class="portal-card-top">
+          <span class="portal-icon icon-student" aria-hidden="true">03</span>
+          <span class="portal-tag">STUDENT</span>
+        </div>
+        <h3>Student Portal</h3>
+        <p>Your attendance and subject-wise progress, all in one place.</p>
+        <form method="post" action="{% url 'login' %}" class="login-form">
+          {% csrf_token %}
+          <input type="hidden" name="portal" value="STUDENT">
+          <label for="student-register">Register number</label>
+          <input id="student-register" name="register_no" type="text" autocomplete="username" placeholder="e.g. 21CS001" required>
+          <label for="student-password">Password</label>
+          <input id="student-password" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+          <button class="button button-primary" type="submit">Sign in <span aria-hidden="true">→</span></button>
+        </form>
+        <a class="text-link" href="{% url 'password_reset' %}">Forgot password?</a>
+      </article>
+    </div>
+    <p class="login-note">Accounts are provided by your college. Student and staff self-registration is not available.</p>
+  </section>
+  <footer class="page-footer"><span>ATTENDEASE</span><span>Attendance with clarity · 2026</span></footer>
+</main>
+{% endblock %}

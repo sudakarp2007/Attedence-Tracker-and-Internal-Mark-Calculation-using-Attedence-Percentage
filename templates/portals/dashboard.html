@@ -1,0 +1,153 @@
+{% extends 'portals/base.html' %}
+{% block title %}Dashboard · AttendEase{% endblock %}
+{% block content %}
+<div class="dashboard-shell">
+  <aside class="sidebar">
+    <a class="brand brand-sidebar" href="{% url 'dashboard' %}">
+      <span class="brand-mark" aria-hidden="true">A</span><span>AttendEase<small>COLLEGE PORTAL</small></span>
+    </a>
+    <div class="sidebar-label">YOUR WORKSPACE</div>
+    <nav class="side-nav" aria-label="Dashboard sections">
+      {% if request.user.role == 'MANAGEMENT' %}
+        <a href="#overview" class="side-link is-active">Overview</a>
+        <a href="#departments" class="side-link">Departments</a>
+        <a href="#staff" class="side-link">Staff directory</a>
+        <a href="#students" class="side-link">Student directory</a>
+        <a href="#attendance" class="side-link">Attendance</a>
+      {% elif request.user.role == 'STAFF' %}
+        <a href="#overview" class="side-link is-active">Overview</a>
+        <a href="#classes" class="side-link">My classes</a>
+        <a href="#subjects" class="side-link">Teaching assignments</a>
+      {% else %}
+        <a href="#overview" class="side-link is-active">My overview</a>
+        <a href="#subjects" class="side-link">Subject attendance</a>
+      {% endif %}
+    </nav>
+    <div class="sidebar-bottom">
+      <span class="sidebar-avatar">{{ display_name|slice:":1"|upper }}</span>
+      <span class="sidebar-user">{{ display_name }}<small>{{ request.user.get_role_display }}</small></span>
+    </div>
+  </aside>
+
+  <main class="dashboard-main">
+    <header class="dashboard-heading" id="overview">
+      <div>
+        <span class="eyebrow">{{ today|date:"l, d F Y" }}</span>
+        <h1>Good day, {{ display_name }}.</h1>
+        <p class="muted">
+          {% if request.user.role == 'MANAGEMENT' %}Here is your college at a glance.
+          {% elif request.user.role == 'STAFF' %}Your teaching assignments and class information.
+          {% else %}Your academic attendance, clearly laid out.{% endif %}
+        </p>
+      </div>
+      <span class="live-badge"><span></span> Connected to college records</span>
+    </header>
+    {% if is_development_data %}
+      <div class="notice development-notice">Development mode: this local database contains sample/demo records. Verify and replace them with approved college data before using attendance or marks for official decisions.</div>
+    {% endif %}
+
+    {% if request.user.role == 'MANAGEMENT' %}
+      <section class="kpi-grid" aria-label="College summary">
+        <article class="kpi-card"><span class="kpi-label">Departments</span><strong>{{ department_count }}</strong><span class="kpi-caption">Active departments</span></article>
+        <article class="kpi-card"><span class="kpi-label">Staff</span><strong>{{ staff_count }}</strong><span class="kpi-caption">Currently active</span></article>
+        <article class="kpi-card"><span class="kpi-label">Students</span><strong>{{ student_count }}</strong><span class="kpi-caption">Active student records</span></article>
+        <article class="kpi-card kpi-accent"><span class="kpi-label">Recorded attendance</span><strong>{{ attendance_percentage }}%</strong><span class="kpi-caption">{{ present_count }} present · {{ absent_count }} absent entries</span></article>
+      </section>
+
+      <section class="content-panel" id="departments">
+        <div class="panel-heading"><div><span class="eyebrow">ACADEMICS</span><h2>Departments</h2></div><span class="record-count">{{ department_count }} total</span></div>
+        <div class="department-grid">
+          {% for department in departments %}
+            <article class="department-card">
+              <span class="department-code">{{ department.code }}</span>
+              <h3>{{ department.name }}</h3>
+              <div class="department-meta"><span>{{ department.class_count }} classes</span><span>{{ department.student_count }} students</span></div>
+            </article>
+          {% empty %}
+            <p class="empty-state">No active departments are in the database yet.</p>
+          {% endfor %}
+        </div>
+      </section>
+
+      <section class="content-panel" id="staff">
+        <div class="panel-heading"><div><span class="eyebrow">PEOPLE</span><h2>Staff directory</h2></div><input class="table-search" data-filter="staff-table" type="search" placeholder="Search staff"></div>
+        <div class="table-wrap">
+          <table id="staff-table"><thead><tr><th>Staff</th><th>Department</th><th>Designation</th><th>Status</th></tr></thead>
+            <tbody>
+              {% for member in staff_list %}
+                <tr><td><strong>{{ member.user.get_full_name|default:member.user.username }}</strong><small>{{ member.staff_id }} · {{ member.user.email }}</small></td><td>{{ member.department.code }}</td><td>{{ member.designation }}</td><td><span class="status-pill {% if member.status == 'ACTIVE' %}status-present{% else %}status-absent{% endif %}">{{ member.get_status_display }}</span></td></tr>
+              {% empty %}<tr><td colspan="4" class="empty-state">No staff records found.</td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="content-panel" id="students">
+        <div class="panel-heading"><div><span class="eyebrow">PEOPLE</span><h2>Student directory</h2></div><input class="table-search" data-filter="student-table" type="search" placeholder="Search register number or name"></div>
+        <div class="table-wrap">
+          <table id="student-table"><thead><tr><th>Student</th><th>Department</th><th>Year / Section</th><th>Status</th></tr></thead>
+            <tbody>
+              {% for person in students %}
+                <tr><td><strong>{{ person.name }}</strong><small>{{ person.register_no }}</small></td><td>{{ person.class_group.department.code }}</td><td>{{ person.class_group.academic_year.name }} · {{ person.class_group.section.name }}</td><td><span class="status-pill {% if person.status == 'ACTIVE' %}status-present{% else %}status-absent{% endif %}">{{ person.get_status_display }}</span></td></tr>
+              {% empty %}<tr><td colspan="4" class="empty-state">No student records found.</td></tr>{% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="content-panel" id="attendance">
+        <div class="panel-heading"><div><span class="eyebrow">LIVE FROM MYSQL</span><h2>Attendance overview</h2></div></div>
+        <div class="attendance-summary">
+          <div class="attendance-ring" style="--attendance: {{ attendance_percentage }}"><span>{{ attendance_percentage }}%</span><small>present</small></div>
+          <div class="attendance-legend"><div><span class="legend-dot dot-present"></span><strong>{{ present_count }}</strong> present records</div><div><span class="legend-dot dot-absent"></span><strong>{{ absent_count }}</strong> absent records</div><p>Summary uses attendance records currently stored in the database.</p></div>
+        </div>
+      </section>
+
+    {% elif request.user.role == 'STAFF' %}
+      <section class="kpi-grid" aria-label="Staff summary">
+        <article class="kpi-card"><span class="kpi-label">Department</span><strong class="kpi-code">{{ staff_profile.department.code }}</strong><span class="kpi-caption">{{ staff_profile.department.name }}</span></article>
+        <article class="kpi-card"><span class="kpi-label">Staff ID</span><strong class="kpi-code">{{ staff_profile.staff_id }}</strong><span class="kpi-caption">{{ staff_profile.designation }}</span></article>
+        <article class="kpi-card"><span class="kpi-label">Class teacher roles</span><strong>{{ class_teacher_count }}</strong><span class="kpi-caption">Current assignments</span></article>
+        <article class="kpi-card kpi-accent"><span class="kpi-label">Subject assignments</span><strong>{{ subject_assignment_count }}</strong><span class="kpi-caption">Across your assigned classes</span></article>
+      </section>
+      <section class="content-panel" id="classes">
+        <div class="panel-heading"><div><span class="eyebrow">CLASS TEACHER</span><h2>My classes</h2></div></div>
+        <div class="department-grid">
+          {% for assignment in teacher_assignments %}
+            <article class="department-card"><span class="department-code">{{ assignment.class_group.department.code }}</span><h3>{{ assignment.class_group.academic_year.name }} · Section {{ assignment.class_group.section.name }}</h3><div class="department-meta"><span>Academic session {{ assignment.academic_session }}</span></div></article>
+          {% empty %}<p class="empty-state">No current class-teacher assignment is linked to this account.</p>{% endfor %}
+        </div>
+      </section>
+      <section class="content-panel" id="subjects">
+        <div class="panel-heading"><div><span class="eyebrow">HANDLING STAFF</span><h2>Teaching assignments</h2></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Subject</th><th>Class</th><th>Department</th></tr></thead><tbody>
+          {% for assignment in subject_assignments %}
+            <tr><td><strong>{{ assignment.subject.name }}</strong><small>{{ assignment.subject.code }}</small></td><td>{{ assignment.class_group.academic_year.name }} · {{ assignment.class_group.section.name }}</td><td>{{ assignment.class_group.department.code }}</td></tr>
+          {% empty %}<tr><td colspan="3" class="empty-state">No subject assignments found.</td></tr>{% endfor %}
+        </tbody></table></div>
+      </section>
+
+    {% else %}
+      <section class="student-hero">
+        <div><span class="eyebrow">YOUR CLASS</span><h2>{{ student.class_group.department.code }} · {{ student.class_group.academic_year.name }} · Section {{ student.class_group.section.name }}</h2><p>{{ student.name }} <span class="muted">/ {{ student.register_no }}</span></p></div>
+        <div class="attendance-ring student-ring" style="--attendance: {{ attendance_percentage }}"><span>{{ attendance_percentage }}%</span><small>attendance</small></div>
+      </section>
+      <section class="kpi-grid" aria-label="Your attendance summary">
+        <article class="kpi-card"><span class="kpi-label">Classes recorded</span><strong>{{ total_classes }}</strong><span class="kpi-caption">Across all subjects</span></article>
+        <article class="kpi-card"><span class="kpi-label">Attended</span><strong>{{ attended_classes }}</strong><span class="kpi-caption">Present class records</span></article>
+        <article class="kpi-card kpi-accent"><span class="kpi-label">Missed</span><strong>{{ missed_classes }}</strong><span class="kpi-caption">Absent class records</span></article>
+      </section>
+      <section class="content-panel" id="subjects">
+        <div class="panel-heading"><div><span class="eyebrow">YOUR RECORDS</span><h2>Subject-wise attendance</h2></div></div>
+        <div class="table-wrap"><table><thead><tr><th>Subject</th><th>Conducted</th><th>Attended</th><th>Missed</th><th>Attendance</th><th>Internal marks</th></tr></thead><tbody>
+          {% for subject in subject_summaries %}
+            <tr><td><strong>{{ subject.name }}</strong><small>{{ subject.code }}</small></td><td>{{ subject.conducted }}</td><td>{{ subject.attended }}</td><td>{{ subject.missed }}</td><td><div class="progress-cell"><span>{{ subject.percentage|floatformat:1 }}%</span><div class="progress-track"><span style="width: {{ subject.percentage }}%"></span></div></div></td><td>{% if subject.slab %}<strong>{{ subject.slab.marks }}</strong> / {{ mark_rule.maximum_marks }}<small>{{ subject.slab.label }}</small>{% else %}<span class="muted">Not configured</span>{% endif %}</td></tr>
+          {% empty %}<tr><td colspan="6" class="empty-state">No attendance records are available yet.</td></tr>{% endfor %}
+        </tbody></table></div>
+        {% if is_demo_rule %}<p class="notice">Demo rule is shown for testing only. Your college must confirm its actual attendance-to-marks rule before these marks are treated as official.</p>{% endif %}
+      </section>
+    {% endif %}
+    <footer class="dashboard-footer">AttendEase <span>·</span> Information shown here is read from the connected college database.</footer>
+  </main>
+</div>
+{% endblock %}

@@ -1,0 +1,38 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#3A2319">
+  <title>{% block title %}AttendEase{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/attendease.css' %}">
+  <script src="{% static 'js/attendease.js' %}" defer></script>
+</head>
+<body>
+  {% if request.user.is_authenticated %}
+    <header class="topbar">
+      <a class="brand" href="{% url 'dashboard' %}">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <span>AttendEase<small>Attendance, made clear.</small></span>
+      </a>
+      <div class="topbar-right">
+        <span class="user-chip">{{ request.user.get_full_name|default:request.user.username }}</span>
+        <form method="post" action="{% url 'logout' %}">
+          {% csrf_token %}
+          <button class="button button-outline button-small" type="submit">Sign out</button>
+        </form>
+      </div>
+    </header>
+  {% endif %}
+
+  {% if messages %}
+    <div class="message-stack" aria-live="polite">
+      {% for message in messages %}
+        <div class="message message-{{ message.tags }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+  {% endif %}
+  {% block content %}{% endblock %}
+</body>
+</html>
